@@ -50,7 +50,7 @@ git clone https://github.com/havenicec/google-qr-sms-helper.git
 2. 等待二维码图片加载出来后，点击页面右下角插件悬浮面板上的 **「⚡ 一键降级到短信选择框」** 按钮：
    - 插件会自动调用浏览器原生 `BarcodeDetector` 识别页面上的二维码；
    - 自动在后台向 Google 发送 `MypxBd` 与 `YDtwf ([null, uuid, dsh, 7, null, tl, false])` 数据包，拿到 `[3, null, 4]`（非 Android 设备回退短信验证状态）；
-   - 自动将当前标签页的请求头与环境伪装为 **`iPad Mini`**（无需手动按 F12 切换设备），并重定向到 `uplevelingstep/selection?...&idv_xdevice=1`。
+   - 自动将验证流程相关页面的请求头与环境伪装为 **`iPad Mini`**（仅对 `/v3/signin/challenge/iap*`、`/uplevelingstep/*`、`/_/IdvUplevelingUi/*` 生效，不影响其他 Google 页面，无需手动按 F12 切换设备），并重定向到 `uplevelingstep/selection?...&idv_xdevice=1`。
 
 ---
 
@@ -71,7 +71,7 @@ git clone https://github.com/havenicec/google-qr-sms-helper.git
 ### Q2: 为什么插件默认伪装成 `iPad Mini` 而不是 `iPad Pro` 或桌面浏览器？
 - **原因**：Google 的 `uplevelingstep/selection` 接口会校验 `User-Agent`：
   - 桌面端（Windows / macOS）以及 Chrome F12 中的 `iPad Pro 13` 发送的都是 `Macintosh; Intel Mac OS X` 桌面级 UA，Google 检测到桌面环境会无视 `idv_xdevice=1` 强行跳回二维码。
-  - 而 `iPad Mini` 发送的是纯移动端 `iPad; CPU OS 16_6 like Mac OS X ... Mobile/15E148` 请求头，且在提交 6 位验证码的 `/_/IdvUplevelingUi/data/batchexecute` 接口上必须保持前后完全一致的 `iPad Mini` 请求头（已在 v1.1.0 中通过 `declarativeNetRequest` 全路径自动覆盖，无需手动开 F12）。
+  - 而 `iPad Mini` 发送的是纯移动端 `iPad; CPU OS 16_6 like Mac OS X ... Mobile/15E148` 请求头，且在提交 6 位验证码的 `/_/IdvUplevelingUi/data/batchexecute` 接口上必须保持前后完全一致的 `iPad Mini` 请求头（通过 `declarativeNetRequest` 仅对验证流程相关路径自动覆盖，无需手动开 F12，也不会影响你在 accounts.google.com 上的其他页面）。
 
 ### Q3: 点击「一键降级」提示“未能在当前页面识别到二维码”怎么办？
 - 请确认使用的是 **Chrome / Edge 88+** 浏览器（支持原生 `BarcodeDetector` 接口），并等待页面上的黑色二维码图案完全显示后再点击按钮。
@@ -110,9 +110,9 @@ google-qr-sms-helper/
 ├── assets/
 │   └── cloud-shell-verify.png  # Cloud Shell Verify 入口示意图
 ├── manifest.json               # Chrome Extension Manifest V3 配置文件
-├── background.js               # DNR 全路径 iPad Mini 请求头伪装 + [3,null,4] RPC 注入
+├── background.js               # DNR 验证路径 iPad Mini 请求头伪装 + [3,null,4] RPC 注入
 ├── content.js                  # 悬浮控制面板 + BarcodeDetector 二维码识别 + URL 清洗跳转
-├── ua_spoof.js                 # Main-world navigator 属性对齐
+├── ua_spoof.js                 # 验证流程页面的 Main-world navigator 属性对齐
 ├── LICENSE                     # MIT 开源协议
 └── README.md                   # 项目说明与图文教程
 ```
